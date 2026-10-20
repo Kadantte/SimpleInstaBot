@@ -1,17 +1,37 @@
-name: Tests
+name: Test
 
 on: [push, pull_request]
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
 
     steps:
-      - uses: actions/checkout@v3
+      # Windows fix. See https://github.com/actions/checkout/issues/226
+      - run: git config --global core.autocrlf false
 
-      - uses: actions/setup-node@v3
+      - uses: actions/checkout@v6
+
+      # todo remove once fixed https://github.com/actions/setup-node/issues/531
+      - uses: actions/setup-node@v6
         with:
-          node-version: 16
+          node-version: 22
+      - run: corepack enable
 
-      - run: yarn
-      - run: npm run lint
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: 'yarn'
+
+      - run: yarn install --immutable
+      - run: yarn dedupe --check
+
+      - run: yarn workspace instauto build
+      - run: yarn workspace instauto check
+
+      - run: yarn workspace simpleinstabot build

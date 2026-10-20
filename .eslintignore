@@ -1,2 +1,5 @@
-/dist
-/build
+/packages/simpleinstabot/dist
+/packages/simpleinstabot/build
+/packages/simpleinstabot/out
+
+/packages/instauto/dist

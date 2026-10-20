@@ -1,17 +1,22 @@
-const { app, BrowserWindow, powerSaveBlocker } = require('electron'); // eslint-disable-line import/no-extraneous-dependencies
-const isDev = require('electron-is-dev');
-const path = require('path');
-const pie = require('puppeteer-in-electron');
-const puppeteer = require('puppeteer-core');
-const { join } = require('path');
-const assert = require('assert');
-const fs = require('fs-extra');
-const filenamify = require('filenamify');
-const yargsParser = require('yargs-parser');
+import { app, BrowserWindow, powerSaveBlocker } from 'electron'; // eslint-disable-line import/no-extraneous-dependencies
+import isDev from 'electron-is-dev';
+import * as path from 'node:path';
+import * as pie from 'puppeteer-in-electron';
+import puppeteer from 'puppeteer-core';
+import assert from 'node:assert';
+import fs from 'fs-extra';
+import filenamify from 'filenamify';
+import yargsParser from 'yargs-parser';
+import { fileURLToPath } from 'node:url';
 
-const Instauto = require('instauto');
-const moment = require('moment');
-const electronRemote = require('@electron/remote/main'); // todo migrate away from this
+import moment from 'moment';
+// eslint-disable-next-line import/extensions
+import electronRemote from '@electron/remote/main/index.js'; // todo migrate away from this
+import installExtension, { REACT_DEVELOPER_TOOLS } from 'electron-devtools-installer'; // devtools installer
+import Instauto, { JSONDB } from 'instauto';
+
+// eslint-disable-next-line import/extensions
+import * as store from './store.js';
 
 
 // Keep a global reference of the window object, if you don't, the window will
@@ -27,11 +32,13 @@ let powerSaveBlockerId;
 
 // Must be called before electron is ready
 // NOTE: It will listen to a TCP port. could be an issue
+// eslint-disable-next-line unicorn/prefer-top-level-await
 const pieConnectPromise = (async () => {
   await pie.initialize(app);
   return pie.connect(app, puppeteer);
 })();
 
+// eslint-disable-next-line unicorn/prefer-top-level-await
 pieConnectPromise.catch(console.error);
 
 electronRemote.initialize();
@@ -52,11 +59,11 @@ const { root: customRootPath } = args;
 if (customRootPath) {
   console.log('Using custom root', customRootPath);
   // must happen before 'ready' event
-  app.setPath('userData', join(customRootPath, 'electron'));
+  app.setPath('userData', path.join(customRootPath, 'electron'));
 }
 
 function getFilePath(rel) {
-  return join(customRootPath || app.getPath('userData'), rel);
+  return path.join(customRootPath || app.getPath('userData'), rel);
 }
 
 const cookiesPath = getFilePath('cookies.json');
@@ -79,14 +86,7 @@ async function initInstautoDb(usernameIn) {
   const unfollowedDbPath = getFilePath(username ? `${username}-unfollowed.json` : 'followed.json');
   const likedPhotosDbPath = getFilePath(username ? `${username}-liked-photos.json` : 'followed.json');
 
-  // Migrate any old paths if we have new version (with username) now:
-  if (username) {
-    await fs.move(getFilePath('followed.json'), followedDbPath).catch(() => {});
-    await fs.move(getFilePath('unfollowed.json'), unfollowedDbPath).catch(() => {});
-    await fs.move(getFilePath('liked-photos.json'), likedPhotosDbPath).catch(() => {});
-  }
-
-  instautoDb = await Instauto.JSONDB({
+  instautoDb = await JSONDB({
     followedDbPath,
     unfollowedDbPath,
     likedPhotosDbPath,
@@ -138,12 +138,8 @@ async function initInstauto({
   const { session } = instautoWindow.webContents;
   await session.clearStorageData(); // we store cookies etc separately
 
-  const browser = { // TODO improve API in instauto to accept page instead of browser?
-    newPage: async () => {
-      const pieBrowser = await pieConnectPromise;
-      return pie.getPage(pieBrowser, instautoWindow);
-    },
-  };
+  const pieBrowser = await pieConnectPromise;
+  const page = await pie.getPage(pieBrowser, instautoWindow);
 
   const options = {
     // Testing
@@ -175,7 +171,8 @@ async function initInstauto({
 
   mainWindow.focus();
 
-  instauto = await Instauto(instautoDb, browser, options);
+  instauto = Instauto(instautoDb, page, options);
+  await instauto.init();
   logger = loggerArg;
 
   powerSaveBlockerId = powerSaveBlocker.start('prevent-display-sleep');
@@ -211,7 +208,7 @@ async function runBotNormalMode({
   async function sleepUntilNextDay() {
     const msUntilNextRun = getMsUntilNextRun();
     logger.log(`Sleeping ${msUntilNextRun / (60 * 60 * 1000)} hours (waiting until ${runAtHour}:00)...`);
-    await new Promise(resolve => setTimeout(resolve, msUntilNextRun));
+    await new Promise((resolve) => setTimeout(resolve, msUntilNextRun));
     logger.log('Done sleeping, running...');
   }
 
@@ -282,7 +279,7 @@ function createWindow() {
     webPreferences: {
       contextIsolation: false, // todo
       nodeIntegration: true, // todo
-      preload: path.join(__dirname, 'preload.js'),
+      preload: fileURLToPath(new URL('../preload/index.cjs', import.meta.url)),
       // https://github.com/electron/electron/issues/5107
       webSecurity: !isDev,
       backgroundThrottling: false, // Attempt to fix https://github.com/mifi/SimpleInstaBot/issues/37
@@ -292,18 +289,13 @@ function createWindow() {
 
   electronRemote.enable(mainWindow.webContents);
 
-  const url = new URL(isDev ? 'http://localhost:3001' : `file://${path.join(__dirname, '../build/index.html')}`);
-
-  url.searchParams.append('data', JSON.stringify({ isDev }));
-
-  mainWindow.loadURL(url.toString());
+  if (isDev) mainWindow.loadURL('http://localhost:3001');
+  else mainWindow.loadFile('out/renderer/index.html', { query: { data: JSON.stringify({ isDev }) } });
 
   if (isDev) {
-    const { default: installExtension, REACT_DEVELOPER_TOOLS } = require('electron-devtools-installer'); // eslint-disable-line global-require,import/no-extraneous-dependencies
-
     installExtension(REACT_DEVELOPER_TOOLS)
-      .then(name => console.log(`Added Extension: ${name}`))
-      .catch(err => console.log('An error occurred: ', err));
+      .then((name) => console.log(`Added Extension: ${name}`))
+      .catch((err) => console.log('An error occurred:', err));
   }
 
   // Open the DevTools.
@@ -336,7 +328,8 @@ app.on('activate', () => {
   }
 });
 
-module.exports = {
+// using @electron/remote
+const remoteApiLegacy = {
   initInstauto,
   initInstautoDb,
   getInstautoData,
@@ -351,3 +344,14 @@ module.exports = {
   checkHaveCookies,
   deleteCookies,
 };
+
+app.addListener('remote-require', (event, _webContents, moduleName) => {
+  if (moduleName === './index.js') {
+    // eslint-disable-next-line no-param-reassign
+    event.returnValue = remoteApiLegacy;
+  }
+  if (moduleName === './store.js') {
+    // eslint-disable-next-line no-param-reassign
+    event.returnValue = store;
+  }
+});

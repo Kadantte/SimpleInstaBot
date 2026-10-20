@@ -1,123 +1,34 @@
 {
-  "name": "simpleinstabot",
-  "productName": "SimpleInstaBot",
-  "description": "Simple Instagram bot",
-  "version": "1.11.2",
+  "name": "simpleinstabot-monorepo",
+  "version": "0.0.0",
+  "description": "Simple Instagram bot and instauto automation library written in Node.js",
   "license": "MIT",
+  "type": "module",
   "author": {
     "name": "Mikael Finstad",
-    "email": "finstaden@gmail.com",
-    "url": "https://mifi.no"
+    "email": "mikael@mifi.no",
+    "url": "https://mifi.no/"
   },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/mifi/SimpleInstaBot.git"
-  },
-  "main": "public/electron.js",
-  "homepage": "./",
-  "dependencies": {
-    "@electron/remote": "^2.0.8",
-    "electron-is-dev": "^2.0.0",
-    "electron-store": "^5.1.1",
-    "filenamify": "^4.2.0",
-    "fs-extra": "^8.1.0",
-    "instauto": "^9.2.1",
-    "lodash": "^4.17.21",
-    "moment": "^2.29.4",
-    "puppeteer-core": "^15.4.0",
-    "puppeteer-in-electron": "^3.0.5",
-    "yargs-parser": "^21.0.1"
-  },
-  "scripts": {
-    "start:frontend": "BROWSER=none PORT=3001 react-scripts start",
-    "start:electron": "wait-on http://localhost:3001 && electron .",
-    "start": "concurrently -k \"npm run start:frontend\" \"npm run start:electron\"",
-    "icon-gen": "mkdirp icon-build && node scripts/icon-gen.mjs",
-    "build": "yarn icon-gen && react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject",
-    "lint": "eslint --ext .jsx --ext .js .",
-    "pack-mac": "electron-builder --mac",
-    "prepack-mac": "yarn build",
-    "pack-win": "electron-builder --win",
-    "prepack-win": "yarn build",
-    "pack-linux": "electron-builder --linux",
-    "prepack-linux": "yarn build",
-    "postinstall": "electron-builder install-app-deps"
-  },
-  "eslintConfig": {
-    "extends": "react-app"
-  },
-  "browserslist": {
-    "production": [
-      "electron 19.0"
-    ],
-    "development": [
-      "electron 19.0"
+  "repository": "mifi/SimpleInstaBot",
+  "workspaces": {
+    "packages": [
+      "packages/*"
     ]
   },
-  "devDependencies": {
-    "concurrently": "^4.1.0",
-    "electron": "^19.1.8",
-    "electron-builder": "^23.1.0",
-    "electron-builder-notarize": "^1.5.0",
-    "electron-devtools-installer": "^3.2.0",
-    "eslint": "^7.32.0 || ^8.2.0",
-    "eslint-config-airbnb": "^19.0.4",
-    "eslint-plugin-import": "^2.25.3",
-    "eslint-plugin-jsx-a11y": "^6.5.1",
-    "eslint-plugin-react": "^7.28.0",
-    "eslint-plugin-react-hooks": "^4.3.0",
-    "evergreen-ui": "^6.10.3",
-    "json5": "^2.2.2",
-    "mkdirp": "^1.0.4",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "react-icons": "^4.4.0",
-    "react-lottie-player": "^1.4.3",
-    "react-scripts": "5.0.1",
-    "sharp": "^0.30.7",
-    "sweetalert2": "^11.4.23",
-    "sweetalert2-react-content": "^5.0.1",
-    "wait-on": "^6.0.1"
+  "scripts": {
+    "lint": "eslint --ext .jsx --ext .js --ext .cjs .",
+    "check": "yarn lint && yarn workspaces foreach -pW run check"
   },
-  "build": {
-    "files": [
-      "build/**/*"
-    ],
-    "appId": "no.mifi.simpleinstabot",
-    "artifactName": "${productName}-${os}.${ext}",
-    "afterSign": "electron-builder-notarize",
-    "mac": {
-      "hardenedRuntime": true,
-      "target": "dmg",
-      "icon": "icon-build/app-512.png"
-    },
-    "win": {
-      "target": "portable",
-      "icon": "icon-build/app-512.png"
-    },
-    "linux": {
-      "artifactName": "${productName}-${os}-${arch}.${ext}",
-      "icon": "icon-build/app-512.png",
-      "target": [
-        {
-          "arch": "x64",
-          "target": "AppImage"
-        },
-        {
-          "arch": "x64",
-          "target": "tar.bz2"
-        },
-        {
-          "arch": "armv7l",
-          "target": "tar.bz2"
-        },
-        {
-          "arch": "arm64",
-          "target": "tar.bz2"
-        }
-      ]
-    }
-  }
+  "devDependencies": {
+    "@typescript-eslint/eslint-plugin": "^8.56.1",
+    "@typescript-eslint/parser": "^8.56.1",
+    "eslint": "^8.57.1",
+    "eslint-config-mifi": "^0.1.0",
+    "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.0.1",
+    "eslint-plugin-unicorn": "56.0.1"
+  },
+  "packageManager": "yarn@4.13.0"
 }

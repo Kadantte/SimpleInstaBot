@@ -1,4 +1,4 @@
-import React, { memo, useState, useEffect, useRef, useCallback } from 'react';
+import { memo, useState, useEffect, useRef, useCallback } from 'react';
 import { Paragraph, ResetIcon, LogOutIcon, StopIcon, PlayIcon, SettingsIcon, ListIcon, IssueIcon, TickIcon, Dialog, Tooltip, IconButton, HelpIcon, Button, TextInputField, SideSheet, TagInput, Checkbox, Badge, Label, Textarea } from 'evergreen-ui';
 import Swal from 'sweetalert2';
 import moment from 'moment';
@@ -12,16 +12,18 @@ import robotLottie from './10178-c-bot.json';
 import robotDizzyLottie from './13680-robot-call.json';
 import loveLottie from './13682-heart.json';
 
+// eslint-disable-next-line unicorn/prefer-global-this
 const { isDev } = window;
 
+// eslint-disable-next-line unicorn/prefer-global-this
 const electron = window.require('@electron/remote');
 
-const { initInstautoDb, initInstauto, runBotNormalMode, runBotUnfollowAllUnknown, runBotUnfollowNonMutualFollowers, runBotUnfollowOldFollowed, runBotUnfollowUserList, runBotFollowUserList, cleanupInstauto, checkHaveCookies, deleteCookies, getInstautoData, runTestCode } = electron.require('./electron');
-const { store: configStore, defaults: configDefaults } = electron.require('./store');
+const { initInstautoDb, initInstauto, runBotNormalMode, runBotUnfollowAllUnknown, runBotUnfollowNonMutualFollowers, runBotUnfollowOldFollowed, runBotUnfollowUserList, runBotFollowUserList, cleanupInstauto, checkHaveCookies, deleteCookies, getInstautoData, runTestCode } = electron.require('./index.js');
+const { store: configStore, defaults: configDefaults } = electron.require('./store.js');
 
 const ReactSwal = withReactContent(Swal);
 
-const cleanupAccounts = (accounts) => accounts.map(user => user.replace(/^@/g, ''));
+const cleanupAccounts = (accounts) => accounts.map((user) => user.replaceAll(/^@/g, ''));
 
 function safeSetConfig(key, val) {
   configStore.set(key, val !== undefined ? val : null);
@@ -43,6 +45,7 @@ function onTroubleshootingClick() {
   });
 }
 
+// eslint-disable-next-line react/display-name
 const StatisticsBanner = memo(({ data: { numFollowedLastDay, numTotalFollowedUsers, numUnfollowedLastDay, numTotalUnfollowedUsers, numLikedLastDay, numTotalLikedPhotos } }) => {
   const headingStyle = { marginBottom: 5, color: '#7c3c21' };
   const statStyle = { minWidth: 30, paddingRight: 5, fontWeight: 400, fontSize: 24, color: '#303960' };
@@ -69,6 +72,7 @@ const StatisticsBanner = memo(({ data: { numFollowedLastDay, numTotalFollowedUse
   );
 });
 
+// eslint-disable-next-line react/display-name
 const AdvancedSettings = memo(({
   advancedSettings, onChange, dryRun, setDryRun, instantStart, setInstantStart, onClose,
 }) => {
@@ -202,13 +206,13 @@ const AdvancedSettings = memo(({
         <Checkbox
           label="Dry run - If checked, the bot will not perform any real actions (useful for testing)"
           checked={dryRun}
-          onChange={e => setDryRun(e.target.checked)}
+          onChange={(e) => setDryRun(e.target.checked)}
         />
 
         <Checkbox
           label="Start immediately - If unchecked, the bot will sleep until the hour 'runAtHour' when Start button is pressed"
           checked={instantStart}
-          onChange={e => setInstantStart(e.target.checked)}
+          onChange={(e) => setInstantStart(e.target.checked)}
         />
       </div>
 
@@ -218,6 +222,7 @@ const AdvancedSettings = memo(({
   );
 });
 
+// eslint-disable-next-line react/display-name
 const LogView = memo(({ logs, style, fontSize } = {}) => {
   const logViewRef = useRef();
   useEffect(() => {
@@ -237,7 +242,7 @@ const LogView = memo(({ logs, style, fontSize } = {}) => {
           <div key={i}>
             <span style={{ marginRight: 5, whiteSpace: 'pre-wrap', fontSize }}>{moment(time).format('LT')}</span>
             <span style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-all', fontSize, color }}>
-              {args.map(arg => String(arg)).join(' ')}
+              {args.map(String).join(' ')}
             </span>
           </div>
         );
@@ -246,6 +251,7 @@ const LogView = memo(({ logs, style, fontSize } = {}) => {
   );
 });
 
+// eslint-disable-next-line react/display-name
 const AccountsList = memo(({ hasWarning, accounts, setAccounts, label, placeholder, tooltip }) => {
   const onChange = useCallback((newVal) => {
     // Some people try hashtags
@@ -283,6 +289,7 @@ const AccountsListDialog = ({ isShown, onCloseComplete, onConfirm, label }) => {
   );
 };
 
+// eslint-disable-next-line react/display-name
 const App = memo(() => {
   const [advancedSettings, setAdvancedSettings] = useState(() => ({
     userAgent: configStore.get('userAgent'),
@@ -302,7 +309,7 @@ const App = memo(() => {
   }));
 
   function setAdvancedSetting(key, value) {
-    setAdvancedSettings(s => ({ ...s, [key]: value }));
+    setAdvancedSettings((s) => ({ ...s, [key]: value }));
   }
 
   useEffect(() => safeSetConfig('userAgent', advancedSettings.userAgent), [advancedSettings.userAgent]);
@@ -409,12 +416,12 @@ const App = memo(() => {
       return;
     }
 
-    if (usersToFollowFollowersOf.length < 1) {
+    if (usersToFollowFollowersOf.length === 0) {
       await Swal.fire({ icon: 'error', text: 'Please add at least 1 account to the list!' });
       return;
     }
 
-    if (!isLoggedIn && (username.length < 1 || password.length < 1)) {
+    if (!isLoggedIn && (username.length === 0 || password.length === 0)) {
       await Swal.fire({ icon: 'error', text: 'Please enter your username and password' });
       return;
     }
@@ -590,9 +597,9 @@ const App = memo(() => {
                   ) : (
                     <div>
                       <TextInputField
-                        isInvalid={username.length < 1}
+                        isInvalid={username.length === 0}
                         value={username}
-                        onChange={e => setUsername(e.target.value)}
+                        onChange={(e) => setUsername(e.target.value)}
                         label="Instagram username"
                         autoCapitalize="off"
                         autoCorrect="off"
@@ -602,7 +609,7 @@ const App = memo(() => {
                       <TextInputField
                         value={password}
                         isInvalid={password.length < 4}
-                        onChange={e => setPassword(e.target.value)}
+                        onChange={(e) => setPassword(e.target.value)}
                         type="password"
                         label="Password"
                         description="We do not store your password"
@@ -620,7 +627,7 @@ const App = memo(() => {
                     <Checkbox
                       label="Follow private accounts?"
                       checked={!skipPrivate}
-                      onChange={e => setSkipPrivate(!e.target.checked)}
+                      onChange={(e) => setSkipPrivate(!e.target.checked)}
                     />
                   </div>
 
@@ -628,7 +635,7 @@ const App = memo(() => {
                     <Checkbox
                       label="Also like a few photos after following users?"
                       checked={advancedSettings.maxLikesPerUser > 0}
-                      onChange={e => setAdvancedSetting('maxLikesPerUser', e.target.checked ? 2 : 0)}
+                      onChange={(e) => setAdvancedSetting('maxLikesPerUser', e.target.checked ? 2 : 0)}
                     />
                   </div>
                 </div>
